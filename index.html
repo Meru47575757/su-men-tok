@@ -21,6 +21,8 @@ button.main{background:var(--w);color:#032029;border-color:var(--w)}
 button:hover,.file:hover{filter:brightness(1.15)}
 :focus-visible{outline:2px solid var(--e);outline-offset:2px}
 .file input{display:none}
+.sel{color:var(--mu);font-size:14px}
+select{font:600 14px Montserrat,sans-serif;border-radius:10px;padding:10px 12px;border:1px solid var(--line);background:var(--panel);color:var(--tx);margin-left:6px}
 #msg{min-height:24px;margin:0 0 14px;font-weight:600}
 #msg.err{color:var(--r);background:#2a1115;border:1px solid #5b2229;border-radius:10px;padding:10px 14px}
 #msg.ok{color:var(--mu);font-weight:400}
@@ -62,6 +64,7 @@ svg{width:100%;height:auto;display:block}
 <button class="main" id="demo">Демо деректі талдау</button>
 <label class="file">CSV жүктеу<input type="file" id="f" accept=".csv,text/csv"></label>
 <button id="bad">Қате үлгіні сынау</button>
+<label class="sel">Ағынды орналастыру: <select id="leak"><option value="">Ағын жоқ</option><option>Қызылорда қаласы</option><option>Жаңақорған</option><option>Шиелі</option><option>Сырдария</option><option>Жалағаш</option><option>Қармақшы</option><option>Қазалы</option><option>Арал</option></select></label>
 </div>
 <p id="msg" class="ok" role="status">Демо деректі талдауды бастаңыз немесе өз CSV файлыңызды жүктеңіз.</p>
 <div class="grid">
@@ -125,11 +128,11 @@ function rz(vals){const m=med(vals),mad=Math.max(med(vals.map(v=>Math.abs(v-m)))
 function analyze(d){
   d.forEach(r=>{r.loss=(r.supplied_m3-r.billed_m3)/r.supplied_m3;r.night=r.night_flow_m3h/(r.supplied_m3/720);r.kwh=r.pump_kwh/r.billed_m3});
   const zl=rz(d.map(r=>r.loss)),zn=rz(d.map(r=>r.night)),ze=rz(d.map(r=>r.kwh));
-  const ml=med(d.map(r=>r.loss)),mk=med(d.map(r=>r.kwh));
+  const ml=med(d.map(r=>r.loss)),mk=med(d.map(r=>r.kwh)),mn=med(d.map(r=>r.night));
   d.forEach((r,i)=>{
     r.zl=zl[i];r.zn=zn[i];r.ze=ze[i];
-    r.sw=r.zl>Z||r.zn>Z; r.se=r.ze>Z;
-    r.sig=(r.zl>Z)+(r.zn>Z)+(r.ze>Z);
+    const a=r.zl>Z&&r.loss-ml>.04,b=r.zn>Z&&r.night-mn>.04,c=r.ze>Z&&r.kwh>mk*1.1;
+    r.fl=a;r.fn=b;r.fe=c;r.sw=a||b;r.se=c;r.sig=a+b+c;
     r.level=r.sig>=2?"hi":r.sig==1?"md":"lo";
     r.lostW=r.level=="lo"?0:Math.max(0,r.loss-ml)*r.supplied_m3;
     r.lostE=r.level=="lo"?0:Math.max(0,r.kwh-mk)*r.billed_m3;
@@ -140,9 +143,9 @@ function analyze(d){
 const LV={hi:"Жоғары сенімділікпен ағын",md:"Тексеру қажет",lo:"Қалыпты"};
 function why(r){
   const p=[];
-  if(r.zl>Z)p.push("су жоғалтуы "+Math.round(r.loss*100)+"%");
-  if(r.zn>Z)p.push("түнгі ағын орташа сағаттық ағынның "+Math.round(r.night*100)+"%-ы");
-  if(r.ze>Z)p.push("сорғы 1 м³ үшін "+r.kwh.toFixed(2).replace(".",",")+" кВт·сағ жұмсаған");
+  if(r.fl)p.push("су жоғалтуы "+Math.round(r.loss*100)+"%");
+  if(r.fn)p.push("түнгі ағын орташа сағаттық ағынның "+Math.round(r.night*100)+"%-ы");
+  if(r.fe)p.push("сорғы 1 м³ үшін "+r.kwh.toFixed(2).replace(".",",")+" кВт·сағ жұмсаған");
   return p.join("; ");
 }
 function render(list){
@@ -197,7 +200,19 @@ function run(text){
     msg("Талдау дайын: "+rows.length+" аудан. Жоғары қауіп: "+h+", тексеру қажет: "+c+".")}
   catch(e){msg(e.message,true)}
 }
-$("demo").onclick=()=>run(DEMO);
+function gen(leak){
+  const L=leak.toLowerCase();
+  const body=parse(DEMO).map(r=>{
+    let loss=(r.supplied_m3-r.billed_m3)/r.supplied_m3,nr=r.night_flow_m3h/(r.supplied_m3/720),kw=r.pump_kwh/r.billed_m3;
+    if(r.key=="шиелі"){loss=.21;nr=.40;kw=.56}
+    if(r.key==L){loss=.39;nr=.60;kw=.84}
+    const b=Math.round(r.supplied_m3*(1-loss));
+    return [r.name,r.supplied_m3,b,Math.round(nr*r.supplied_m3/720),Math.round(kw*b)].join(",");
+  });
+  return "audan,supplied_m3,billed_m3,night_flow_m3h,pump_kwh\n"+body.join("\n");
+}
+$("leak").onchange=e=>run(gen(e.target.value));
+$("demo").onclick=()=>{$("leak").value="Шиелі";run(DEMO)};
 $("bad").onclick=()=>run(BAD);
 $("f").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>run(r.result);r.onerror=()=>msg("Файлды оқу мүмкін болмады. CSV файлын қайта таңдаңыз.",true);r.readAsText(f)};
 </script>
