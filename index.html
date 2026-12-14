@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<title>Су мен ток: Қызылорда пульсі</title>
+<meta name="claude:search" content="Қызылорда облысының 8 ауданы бойынша су жоғалтуын және сорғы электр шығынын салыстырып, ағын болуы мүмкін аймақты табатын қазақша аналитика беті. CSV жүктеп, картада жарқыраған желіні, бригада кезегін және қорытындыны көреді. Smart city су желісі мониторингі, дашборд.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06141c;--panel:#0b212d;--line:#16384a;--tx:#e6f3f7;--mu:#8fb0bd;--w:#4fd1e8;--e:#ffb84d;--r:#ff5a4e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0d3a4d 0,var(--bg) 60%);color:var(--tx);font:400 15px/1.55 Montserrat,"Noto Sans",system-ui,sans-serif;min-height:100vh}
+main{max-width:1180px;margin:0 auto;padding:28px 18px 48px}
+h1{font-weight:800;font-size:clamp(28px,5vw,48px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+h1 .w{color:var(--w)}h1 .e{color:var(--e)}
+.lead{color:var(--mu);max-width:62ch;margin:0 0 22px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+button,.file{font:600 14px Montserrat,sans-serif;border-radius:10px;padding:10px 16px;border:1px solid var(--line);background:var(--panel);color:var(--tx);cursor:pointer}
+button.main{background:var(--w);color:#032029;border-color:var(--w)}
+button:hover,.file:hover{filter:brightness(1.15)}
+:focus-visible{outline:2px solid var(--e);outline-offset:2px}
+.file input{display:none}
+#msg{min-height:24px;margin:0 0 14px;font-weight:600}
+#msg.err{color:var(--r);background:#2a1115;border:1px solid #5b2229;border-radius:10px;padding:10px 14px}
+#msg.ok{color:var(--mu);font-weight:400}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,#0c2430,#09202b);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.card h2{font-size:16px;margin:0 0 12px;font-weight:800}
+svg{width:100%;height:auto;display:block}
+.pipe{stroke:#1d4a60;stroke-width:3;fill:none}
+.flow{stroke:var(--w);stroke-width:1.5;fill:none;stroke-dasharray:4 10;animation:fl 2.2s linear infinite;opacity:.7}
+@keyframes fl{to{stroke-dashoffset:-28}}
+.pulse{fill:none;stroke:var(--r);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:pl 1.6s ease-out infinite}
+@keyframes pl{from{transform:scale(1);opacity:.9}to{transform:scale(2.6);opacity:0}}
+.node{cursor:pointer}
+.lbl{font:600 12px Montserrat,sans-serif;fill:var(--tx);paint-order:stroke;stroke:#06141c;stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--mu);font-size:12px;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.q{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.q li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:#08202b}
+.q li[aria-selected=true]{border-color:var(--w)}
+.q .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;font-weight:600;white-space:nowrap}
+.hi{background:#3a1519;color:#ff8a80}.md{background:#33270c;color:var(--e)}.lo{background:#0f2d25;color:#6fe3b4}
+.q small{color:var(--mu)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.sum div{background:#08202b;border:1px solid var(--line);border-radius:12px;padding:10px}
+.sum b{display:block;font-size:20px}.sum span{color:var(--mu);font-size:12px}
+#ai{border-left:3px solid var(--w);padding:4px 0 4px 14px;margin:0}
+#ai p{margin:0 0 8px}
+.note{color:var(--mu);font-size:12px;margin-top:14px}
+@media(prefers-reduced-motion:reduce){.flow,.pulse{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Су ақса, <span class="e">ток</span> та <span class="w">ағады</span></h1>
+<p class="lead">Қызылорда облысының 8 ауданы бойынша су жоғалтуы мен сорғы электр шығыны бірге талданады. Екі белгі бір жерді көрсетсе, сол жерде ағын бар деп есептеледі.</p>
+<div class="bar">
+<button class="main" id="demo">Демо деректі талдау</button>
+<label class="file">CSV жүктеу<input type="file" id="f" accept=".csv,text/csv"></label>
+<button id="bad">Қате үлгіні сынау</button>
+</div>
+<p id="msg" class="ok" role="status">Демо деректі талдауды бастаңыз немесе өз CSV файлыңызды жүктеңіз.</p>
+<div class="grid">
+<section class="card"><h2>Су желісі (схема, масштабсыз)</h2>
+<svg id="map" viewBox="0 0 640 420" role="img" aria-label="Қызылорда облысы аудандарының су желісі"></svg>
+<div class="legend"><span><i style="background:var(--w)"></i>су жоғалтуы / түнгі ағын</span><span><i style="background:var(--e)"></i>сорғы электр шығыны</span><span><i style="background:var(--r)"></i>ықтимал ағын</span></div>
+</section>
+<section class="card"><h2>Бригадаға кезек</h2>
+<div class="sum"><div><b id="s1">–</b><span>жоғалған су, м³</span></div><div><b id="s2">–</b><span>ысырап ток, кВт·сағ</span></div><div><b id="s3">–</b><span>шығын, ₸</span></div></div>
+<ol class="q" id="q"></ol>
+<h2 style="margin-top:16px">ЖИ қорытындысы</h2>
+<div id="ai"><p>Талдау нәтижесі осында шығады.</p></div>
+</section>
+</div>
+<p class="note">Дерек жасанды. Әдіс: робасты z-score (медиана, MAD) және екі сигнал сәйкестігі. Тариф: 25 ₸/кВт·сағ деп болжанған.</p>
+</main>
+<script>
+const DEMO=`audan,supplied_m3,billed_m3,night_flow_m3h,pump_kwh
+Қызылорда қаласы,1850000,1480000,1000,740000
+Жаңақорған,420000,336000,230,190000
+Шиелі,560000,340000,470,285000
+Сырдария,180000,146000,100,80000
+Жалағаш,240000,190000,135,105000
+Қармақшы,300000,232000,190,140000
+Қазалы,310000,250000,175,140000
+Арал,270000,205000,158,128000`;
+const BAD=`audan,supplied_m3,billed_m3,pump_kwh
+Қызылорда қаласы,1850000,1480000,740000
+Шиелі,560000,340000,285000`;
+const TARIFF=25, Z=2;
+const POS={"қызылорда қаласы":[400,230],"жаңақорған":[570,370],"шиелі":[500,300],"сырдария":[480,150],"жалағаш":[290,300],"қармақшы":[290,200],"қазалы":[190,130],"арал":[90,70]};
+const LINKS=[["арал","қазалы"],["қазалы","қармақшы"],["қармақшы","қызылорда қаласы"],["қызылорда қаласы","сырдария"],["қызылорда қаласы","жалағаш"],["қызылорда қаласы","шиелі"],["шиелі","жаңақорған"]];
+const COLS=["audan","supplied_m3","billed_m3","night_flow_m3h","pump_kwh"];
+const $=id=>document.getElementById(id), NS="http://www.w3.org/2000/svg";
+const fmt=n=>Math.round(n).toLocaleString("ru-RU");
+let rows=[],sel=null;
+
+function msg(t,err){const m=$("msg");m.textContent=t;m.className=err?"err":"ok"}
+function parse(text){
+  const lines=text.replace(/^\uFEFF/,"").trim().split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2) throw new Error("Файл бос немесе тек тақырыбы бар. Кемінде 4 аудан жолы керек.");
+  const head=lines[0].split(",").map(s=>s.trim());
+  const miss=COLS.filter(c=>!head.includes(c));
+  if(miss.length) throw new Error("Бағандар жоқ: "+miss.join(", ")+". Үлгі: data/sample_normal.csv");
+  const out=[];
+  lines.slice(1).forEach((l,i)=>{
+    const c=l.split(",").map(s=>s.trim()),o={};
+    head.forEach((h,k)=>o[h]=c[k]);
+    const key=(o.audan||"").toLowerCase();
+    if(!POS[key]) throw new Error("Жол "+(i+2)+": белгісіз аудан «"+o.audan+"». Аудан атаулары: Қызылорда қаласы, Жаңақорған, Шиелі, Сырдария, Жалағаш, Қармақшы, Қазалы, Арал.");
+    const r={name:o.audan,key};
+    for(const n of COLS.slice(1)){r[n]=parseFloat(o[n]);if(!isFinite(r[n])||r[n]<0) throw new Error("Жол "+(i+2)+": «"+n+"» бағанында дұрыс сан жоқ.")}
+    if(r.billed_m3>r.supplied_m3) throw new Error("Жол "+(i+2)+": тұтынылған су берілгеннен көп. Деректі тексеріңіз.");
+    out.push(r);
+  });
+  if(out.length<4) throw new Error("Салыстыру үшін кемінде 4 аудан керек. Қазір: "+out.length+".");
+  return out;
+}
+const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+function rz(vals){const m=med(vals),mad=Math.max(med(vals.map(v=>Math.abs(v-m))),Math.abs(m)*0.02,1e-9);return vals.map(v=>.6745*(v-m)/mad)}
+function analyze(d){
+  d.forEach(r=>{r.loss=(r.supplied_m3-r.billed_m3)/r.supplied_m3;r.night=r.night_flow_m3h/(r.supplied_m3/720);r.kwh=r.pump_kwh/r.billed_m3});
+  const zl=rz(d.map(r=>r.loss)),zn=rz(d.map(r=>r.night)),ze=rz(d.map(r=>r.kwh));
+  const ml=med(d.map(r=>r.loss)),mk=med(d.map(r=>r.kwh));
+  d.forEach((r,i)=>{
+    r.zl=zl[i];r.zn=zn[i];r.ze=ze[i];
+    r.sw=r.zl>Z||r.zn>Z; r.se=r.ze>Z;
+    r.sig=(r.zl>Z)+(r.zn>Z)+(r.ze>Z);
+    r.level=r.sig>=2?"hi":r.sig==1?"md":"lo";
+    r.lostW=r.level=="lo"?0:Math.max(0,r.loss-ml)*r.supplied_m3;
+    r.lostE=r.level=="lo"?0:Math.max(0,r.kwh-mk)*r.billed_m3;
+    r.score=Math.max(0,r.zl)+Math.max(0,r.zn)+Math.max(0,r.ze);
+  });
+  return [...d].sort((a,b)=>b.sig-a.sig||b.score-a.score);
+}
+const LV={hi:"Жоғары сенімділікпен ағын",md:"Тексеру қажет",lo:"Қалыпты"};
+function why(r){
+  const p=[];
+  if(r.zl>Z)p.push("су жоғалтуы "+Math.round(r.loss*100)+"%");
+  if(r.zn>Z)p.push("түнгі ағын орташа сағаттық ағынның "+Math.round(r.night*100)+"%-ы");
+  if(r.ze>Z)p.push("сорғы 1 м³ үшін "+r.kwh.toFixed(2).replace(".",",")+" кВт·сағ жұмсаған");
+  return p.join("; ");
+}
+function render(list){
+  const m=$("map");m.innerHTML="";
+  const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||m).appendChild(e);return e};
+  LINKS.forEach(([a,b])=>{const A=POS[a],B=POS[b],d="M"+A+" L"+B;el("path",{d,class:"pipe"});el("path",{d,class:"flow"})});
+  rows.forEach(r=>{
+    const [x,y]=POS[r.key],R=14+Math.sqrt(r.supplied_m3)/70;
+    const g=el("g",{class:"node",tabindex:0,role:"button","aria-label":r.name+": "+LV[r.level]});
+    if(r.level=="hi"){el("circle",{cx:x,cy:y,r:R+6,class:"pulse"},g);el("circle",{cx:x,cy:y,r:R+6,class:"pulse",style:"animation-delay:.8s"},g)}
+    el("circle",{cx:x,cy:y,r:R,fill:r.level=="hi"?"#3a1519":"#0b2a38",stroke:r.sw?"#4fd1e8":"#1d4a60","stroke-width":r.sw?4:2},g);
+    el("circle",{cx:x,cy:y,r:R-7,fill:"none",stroke:r.se?"#ffb84d":"#1d4a60","stroke-width":r.se?4:2},g);
+    el("circle",{cx:x,cy:y,r:3,fill:r.level=="hi"?"#ff5a4e":"#8fb0bd"},g);
+    const t=el("text",{x:x,y:y+R+16,"text-anchor":"middle",class:"lbl"},g);t.textContent=r.name;
+    g.onclick=()=>pick(r.key);g.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();pick(r.key)}};
+  });
+  const q=$("q");q.innerHTML="";
+  list.forEach((r,i)=>{
+    const li=document.createElement("li");li.dataset.k=r.key;li.tabIndex=0;
+    li.innerHTML='<div class="t"><span></span><span class="tag '+r.level+'"></span></div><small></small>';
+    li.querySelector(".t span").textContent=(i+1)+". "+r.name;
+    li.querySelector(".tag").textContent=LV[r.level];
+    li.querySelector("small").textContent=r.level=="lo"?"Ауытқу жоқ.":why(r);
+    li.onclick=()=>pick(r.key);li.onkeydown=e=>{if(e.key=="Enter")pick(r.key)};
+    q.appendChild(li);
+  });
+  const W=rows.reduce((s,r)=>s+r.lostW,0),E=rows.reduce((s,r)=>s+r.lostE,0);
+  $("s1").textContent=fmt(W);$("s2").textContent=fmt(E);$("s3").textContent=fmt(E*TARIFF);
+  pick(list[0].key,list);
+}
+function pick(k,list){
+  sel=k;const r=rows.find(x=>x.key==k);
+  document.querySelectorAll(".q li").forEach(li=>li.setAttribute("aria-selected",li.dataset.k==k));
+  const ai=$("ai");ai.innerHTML="";
+  const p=t=>{const e=document.createElement("p");e.textContent=t;ai.appendChild(e)};
+  const hi=rows.filter(x=>x.level=="hi");
+  if(r.level=="lo"){p(r.name+": ауытқу жоқ. Үш көрсеткіш те басқа аудандармен салыстырғанда қалыпты шегінде.")}
+  else if(r.level=="hi"){
+    p(r.name+": жоғары сенімділікпен ағын. Белгілер: "+why(r)+".");
+    p("Су жоғалтуы мен сорғы шығыны бірге өскен, сондықтан суды сорғы бекер айдап жатқан болуы мүмкін. Бірінші кезекте осы ауданға бригада жіберіңіз.");
+    p("Бағалау: шамамен "+fmt(r.lostW)+" м³ су және "+fmt(r.lostE)+" кВт·сағ ток (≈ "+fmt(r.lostE*TARIFF)+" ₸) ортадан артық жұмсалған.");
+  } else {
+    p(r.name+": тексеру қажет. Тек бір белгі бар: "+why(r)+".");
+    p("Екінші белгі расталмағандықтан ағын туралы қорытынды жасау ерте. Сенсор көрсеткішін тексеріп, келесі айдағы деректермен салыстырыңыз.");
+  }
+  if(hi.length>1&&r.level=="hi")p("Ескерту: "+hi.length+" ауданда бірдей жағдай бар, бригада санына қарай кезекті сақтаңыз.");
+}
+let list=[];
+function run(text){
+  try{rows=parse(text);list=analyze(rows);render(list);
+    const h=rows.filter(r=>r.level=="hi").length,c=rows.filter(r=>r.level=="md").length;
+    msg("Талдау дайын: "+rows.length+" аудан. Жоғары қауіп: "+h+", тексеру қажет: "+c+".")}
+  catch(e){msg(e.message,true)}
+}
+$("demo").onclick=()=>run(DEMO);
+$("bad").onclick=()=>run(BAD);
+$("f").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>run(r.result);r.onerror=()=>msg("Файлды оқу мүмкін болмады. CSV файлын қайта таңдаңыз.",true);r.readAsText(f)};
+</script>
+</body>
+</html>

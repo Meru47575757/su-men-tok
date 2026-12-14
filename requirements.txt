@@ -1,0 +1,2 @@
+# Сыртқы тәуелділік жоқ. Браузер ғана қажет (Chrome, Firefox, Edge, Safari).
+# Python 3 тек жергілікті серверге: python -m http.server 8000
